@@ -1,0 +1,6 @@
+{
+  "name": "SubTW 台詞工坊",
+  "description": "AI 繁體中文影片上字幕工作站，專為台灣創作者打造的語音辨識、OpenCC 台灣慣用語轉換、智慧斷句與 SRT / FCPXML 字幕匯出平台。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

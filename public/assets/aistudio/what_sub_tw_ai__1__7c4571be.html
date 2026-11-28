@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What'sub TW 風格｜AI 繁體中文影片上字幕工作台</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            yellow: '#FACC15', // 壹加壹招牌亮黃點綴
+                            dark: '#0F1115',
+                            panel: '#181B21',
+                            card: '#22262F',
+                            border: '#2E3440'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂捲軸樣式，符合剪輯軟體質感 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #181B21;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4B5563;
+        }
+        .subtitle-shadow {
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,1);
+        }
+    </style>
+</head>
+<body class="bg-brand-dark text-gray-100 font-sans antialiased selection:bg-brand-yellow selection:text-black flex flex-col min-h-screen lg:h-screen lg:overflow-hidden">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-brand-panel border-b border-brand-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <div class="bg-brand-yellow text-black font-black px-2.5 py-1 rounded-lg text-lg tracking-tight flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="subtitles" class="w-5 h-5 stroke-[2.5]"></i>
+                <span>What'sub <span class="text-xs font-bold bg-black text-brand-yellow px-1.5 py-0.5 rounded">TW</span></span>
+            </div>
+            <span class="hidden sm:inline-block text-xs text-gray-400 border-l border-brand-border pl-3">
+                台灣創作者專用 AI 繁體中文上字幕工具
+            </span>
+        </div>
+
+        <!-- 右側功能按鈕群 -->
+        <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="loadDemoProject()" class="text-xs sm:text-sm bg-brand-card hover:bg-gray-700 text-gray-200 border border-brand-border px-3 py-2 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="sparkles" class="w-4 h-4 text-brand-yellow"></i>
+                <span>載入壹加壹風格範例</span>
+            </button>
+
+            <button onclick="openDictionaryModal()" class="text-xs sm:text-sm bg-brand-card hover:bg-gray-700 text-gray-200 border border-brand-border px-3 py-2 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="book-a" class="w-4 h-4 text-blue-400"></i>
+                <span>專屬詞庫</span>
+            </button>
+
+            <div class="relative inline-block" id="exportDropdownContainer">
+                <button onclick="toggleExportMenu()" class="text-xs sm:text-sm bg-brand-yellow hover:bg-yellow-300 text-black font-bold px-4 py-2 rounded-lg transition flex items-center gap-1.5 shadow-md cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span>匯出字幕</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <!-- 匯出下拉選單 -->
+                <div id="exportMenu" class="hidden absolute right-0 mt-2 w-60 bg-brand-card border border-brand-border rounded-xl shadow-2xl py-2 z-50">
+                    <div class="px-3 py-1.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">選擇匯出格式</div>
+                    <button onclick="exportSRT()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-brand-panel flex items-center justify-between transition">
+                        <div>
+                            <div class="font-bold text-white">標準字幕 (.srt)</div>
+                            <div class="text-xs text-gray-400">Premiere / DaVinci / YouTube</div>
+                        </div>
+                        <span class="text-xs font-mono bg-gray-800 px-1.5 py-0.5 rounded text-brand-yellow">SRT</span>
+                    </button>
+                    <button onclick="exportFCPXML()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-brand-panel flex items-center justify-between transition border-t border-brand-border/50">
+                        <div>
+                            <div class="font-bold text-white">Final Cut Pro (.fcpxml)</div>
+                            <div class="text-xs text-gray-400">直接帶入台灣黑體樣式時間軸</div>
+                        </div>
+                        <span class="text-xs font-mono bg-gray-800 px-1.5 py-0.5 rounded text-blue-400">XML</span>
+                    </button>
+                    <button onclick="exportTXT()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-brand-panel flex items-center justify-between transition border-t border-brand-border/50">
+                        <div>
+                            <div class="font-bold text-white">純文字逐字稿 (.txt)</div>
+                            <div class="text-xs text-gray-400">適合部落格、資訊欄或腳本</div>
+                        </div>
+                        <span class="text-xs font-mono bg-gray-800 px-1.5 py-0.5 rounded text-gray-400">TXT</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主工作區：左側影片與設定、右側字幕時間軸編輯器 -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        
+        <!-- 左側欄：影片預覽與 AI 處理控制台 -->
+        <section class="w-full lg:w-[46%] xl:w-[44%] bg-brand-panel border-b lg:border-b-0 lg:border-r border-brand-border flex flex-col shrink-0 lg:overflow-y-auto">
+            
+            <!-- 影片播放器容器 -->
+            <div class="p-4">
+                <div id="videoDropzone" class="relative aspect-video bg-black rounded-xl border-2 border-dashed border-brand-border hover:border-brand-yellow/70 transition overflow-hidden flex flex-col items-center justify-center group">
+                    
+                    <!-- 實際 Video 元素 (預設隱藏，載入影片後顯示) -->
+                    <video id="videoPlayer" class="hidden w-full h-full object-contain bg-black" controls playsinline></video>
+                    
+                    <!-- 模擬畫布 (當使用示範模式且無真實影片檔時顯示) -->
+                    <div id="demoCanvas" class="hidden w-full h-full bg-gradient-to-br from-gray-900 via-slate-800 to-zinc-900 flex flex-col items-center justify-center relative p-6 text-center select-none">
+                        <div class="absolute top-3 left-3 bg-black/60 backdrop-blur-sm text-xs px-2.5 py-1 rounded-full text-brand-yellow flex items-center gap-1.5 border border-white/10">
+                            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                            <span>示範預覽模式 (Vlog 測試片段)</span>
+                        </div>
+                        <i data-lucide="clapperboard" class="w-12 h-12 text-gray-600 mb-2"></i>
+                        <p class="text-sm text-gray-400">點擊下方「播放示範」可測試字幕即時同步效果</p>
+                        <div id="demoTimeDisplay" class="mt-2 font-mono text-2xl font-bold text-white">00:00.0</div>
+                    </div>
+
+                    <!-- 即時字幕疊加層 (What'sub 預覽效果) -->
+                    <div id="subtitleOverlayContainer" class="pointer-events-none absolute bottom-10 inset-x-4 flex justify-center z-10">
+                        <div id="subtitleOverlayText" class="hidden px-3 py-1 rounded text-center text-base sm:text-lg md:text-xl font-bold tracking-wide text-white subtitle-shadow transition-all max-w-[92%]">
+                            <!-- 動態填入當前時間點字幕 -->
+                        </div>
+                    </div>
+
+                    <!-- 初始上傳提示畫面 -->
+                    <div id="uploadPrompt" class="flex flex-col items-center justify-center p-6 text-center cursor-pointer w-full h-full" onclick="document.getElementById('fileInput').click()">
+                        <div class="w-14 h-14 rounded-2xl bg-brand-card border border-brand-border flex items-center justify-center mb-3 group-hover:scale-105 group-hover:border-brand-yellow transition">
+                            <i data-lucide="upload-cloud" class="w-7 h-7 text-brand-yellow"></i>
+                        </div>
+                        <h3 class="font-bold text-base sm:text-lg text-white mb-1">拖曳影片或音訊至此上傳</h3>
+                        <p class="text-xs text-gray-400 max-w-xs mb-4">支援 MP4, MOV, MP3, WAV, M4A (建議 20MB 內檔案進行即時 AI 語音辨識)</p>
+                        <div class="flex flex-wrap justify-center gap-2">
+                            <span class="bg-brand-yellow text-black text-xs font-bold px-3.5 py-2 rounded-lg shadow">選擇檔案</span>
+                            <button type="button" onclick="event.stopPropagation(); loadDemoProject();" class="bg-brand-card hover:bg-gray-700 text-gray-200 border border-brand-border text-xs font-medium px-3.5 py-2 rounded-lg">
+                                直接試用範例資料
+                            </button>
+                        </div>
+                    </div>
+                    <input type="file" id="fileInput" accept="video/*,audio/*" class="hidden" onchange="handleFileSelect(event)">
+                </div>
+
+                <!-- 播放器輔助控制列 -->
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 bg-brand-card p-2.5 rounded-xl border border-brand-border">
+                    <div class="flex items-center gap-2">
+                        <button id="demoPlayBtn" onclick="toggleDemoPlayback()" class="hidden bg-brand-yellow text-black font-bold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1 hover:bg-yellow-300 transition">
+                            <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                            <span id="demoPlayBtnText">播放示範</span>
+                        </button>
+                        <button onclick="document.getElementById('fileInput').click()" class="text-xs bg-brand-panel hover:bg-gray-800 text-gray-300 px-3 py-1.5 rounded-lg border border-brand-border flex items-center gap-1.5 transition">
+                            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                            <span>更換影片/音訊</span>
+                        </button>
+                    </div>
+
+                    <!-- 預覽字幕樣式切換 -->
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="text-gray-400">預覽樣式：</span>
+                        <select id="overlayStyleSelect" onchange="updateOverlayStyle()" class="bg-brand-panel border border-brand-border text-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-brand-yellow">
+                            <option value="shadow">白字黑邊 (YT 經典)</option>
+                            <option value="box">半透明黑底白字</option>
+                            <option value="yellow">黃字黑邊 (綜藝強調)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI 辨識啟動與 What'sub 台灣化設定面板 -->
+            <div class="px-4 pb-4 space-y-4">
+                
+                <!-- AI 辨識執行卡片 -->
+                <div class="bg-brand-card rounded-xl p-4 border border-brand-border">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i data-lucide="cpu" class="w-4 h-4 text-brand-yellow"></i>
+                            <span>AI 台灣繁體語音辨識引擎</span>
+                        </h2>
+                        <span id="fileStatusBadge" class="text-[11px] bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full">尚未載入檔案</span>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1">影片主題 / 提示詞 (幫助 AI 辨識專有名詞)</label>
+                            <input type="text" id="contextPromptInput" value="台灣 YouTuber 日常 Vlog 對話，包含美食開箱、攝影器材、生活閒聊，請使用台灣繁體中文與口語。" class="w-full bg-brand-panel border border-brand-border rounded-lg px-3 py-2 text-xs text-gray-200 focus:outline-none focus:border-brand-yellow">
+                        </div>
+
+                        <button id="startTranscribeBtn" onclick="startAITranscription()" disabled class="w-full bg-brand-yellow disabled:bg-gray-700 disabled:text-gray-500 hover:bg-yellow-300 text-black font-bold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-lg cursor-pointer disabled:cursor-not-allowed">
+                            <i data-lucide="wand-2" class="w-4 h-4"></i>
+                            <span>開始 AI 辨識並自動上字幕</span>
+                        </button>
+
+                        <!-- 進度條與狀態訊息 -->
+                        <div id="progressContainer" class="hidden space-y-1.5 pt-1">
+                            <div class="flex justify-between text-xs">
+                                <span id="progressStatusText" class="text-brand-yellow font-medium">正在處理音訊...</span>
+                                <span id="progressPercentText" class="font-mono text-gray-400">0%</span>
+                            </div>
+                            <div class="w-full bg-brand-panel rounded-full h-2 overflow-hidden border border-brand-border">
+                                <div id="progressBar" class="bg-brand-yellow h-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- What'sub 招牌一鍵處理工具箱 -->
+                <div class="bg-brand-card rounded-xl p-4 border border-brand-border">
+                    <h2 class="font-bold text-sm text-white flex items-center gap-2 mb-3">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-brand-yellow"></i>
+                        <span>What'sub 台灣字幕一鍵優化</span>
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- 功能 1：去除標點與轉台灣用語 -->
+                        <button onclick="applyTaiwanFormatting()" class="bg-brand-panel hover:bg-gray-800 border border-brand-border p-3 rounded-xl text-left transition group cursor-pointer">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-bold text-xs text-white group-hover:text-brand-yellow transition">台灣習慣排版</span>
+                                <i data-lucide="eraser" class="w-3.5 h-3.5 text-brand-yellow"></i>
+                            </div>
+                            <p class="text-[11px] text-gray-400 leading-relaxed">去句尾逗句號、逗號轉空格、中國用語轉台灣詞彙</p>
+                        </button>
+
+                        <!-- 功能 2：智慧字數斷句 -->
+                        <div class="bg-brand-panel border border-brand-border p-3 rounded-xl flex flex-col justify-between">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="font-bold text-xs text-white">智慧斷句拆分</span>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[11px] text-gray-400">上限</span>
+                                    <input type="number" id="maxCharsInput" value="16" min="8" max="40" class="w-11 bg-brand-card border border-brand-border rounded px-1.5 py-0.5 text-xs text-center font-mono text-brand-yellow">
+                                    <span class="text-[11px] text-gray-400">字</span>
+                                </div>
+                            </div>
+                            <button onclick="smartSplitSubtitles()" class="w-full bg-brand-card hover:bg-gray-700 text-xs font-medium text-gray-200 py-1.5 rounded-lg border border-brand-border transition cursor-pointer">
+                                執行自動切分長句
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 右側欄：字幕時間軸列表編輯器 -->
+        <section class="flex-1 flex flex-col bg-brand-dark overflow-hidden">
+            
+            <!-- 編輯器工具列 -->
+            <div class="bg-brand-panel/70 border-b border-brand-border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-bold text-gray-300 flex items-center gap-1.5">
+                        <i data-lucide="list-video" class="w-4 h-4 text-brand-yellow"></i>
+                        字幕時間軸 (<span id="subtitleCount" class="font-mono text-brand-yellow">0</span> 句)
+                    </span>
+                    <span class="hidden md:inline-block text-[11px] text-gray-500">
+                        提示：點擊時間可跳轉影片，按 <kbd class="bg-brand-card px-1.5 py-0.5 rounded border border-brand-border text-gray-300">Enter</kbd> 可在游標處分割字幕
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="addNewSubtitleAtEnd()" class="text-xs bg-brand-card hover:bg-gray-700 text-gray-200 border border-brand-border px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition cursor-pointer">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 text-brand-yellow"></i>
+                        <span>新增字幕列</span>
+                    </button>
+                    <button onclick="clearAllSubtitles()" class="text-xs bg-brand-card hover:bg-red-950/60 text-gray-400 hover:text-red-400 border border-brand-border px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition cursor-pointer" title="清空全部">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 字幕清單容器 -->
+            <div id="subtitleListContainer" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5">
+                <!-- 空狀態提示 -->
+                <div id="emptySubtitlesState" class="h-full flex flex-col items-center justify-center text-center p-8 text-gray-500">
+                    <i data-lucide="message-square-dashed" class="w-12 h-12 mb-3 opacity-40"></i>
+                    <p class="text-sm font-medium text-gray-400 mb-1">目前還沒有任何字幕</p>
+                    <p class="text-xs max-w-sm mb-4">請在左側上傳影片進行 AI 辨識，或點擊「載入壹加壹風格範例」立即體驗字幕編輯功能。</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 專屬詞庫設定 Modal -->
+    <div id="dictionaryModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-brand-panel border border-brand-border rounded-2xl max-w-lg w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-brand-border">
+                <h3 class="font-bold text-base text-white flex items-center gap-2">
+                    <i data-lucide="book-a" class="w-5 h-5 text-brand-yellow"></i>
+                    <span>專屬詞庫與台灣用語替換表</span>
+                </h3>
+                <button onclick="closeDictionaryModal()" class="text-gray-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="py-4 space-y-3">
+                <p class="text-xs text-gray-400 leading-relaxed">
+                    設定頻道固定人名、口頭禪或常見錯別字（格式：<code class="text-brand-yellow">錯誤詞=正確詞</code>，每行一組）。點擊「台灣習慣排版」時會自動套用。
+                </p>
+                <textarea id="customDictTextarea" rows="8" class="w-full bg-brand-dark border border-brand-border rounded-xl p-3 font-mono text-xs text-gray-200 focus:outline-none focus:border-brand-yellow leading-relaxed">一粒=一粒
+令=令
+壹加壹=壹加壹
+視頻=影片
+軟件=軟體
+質量=品質
+水平=水準
+早上好=早安
+晚上好=晚安
+網絡=網路
+屏幕=螢幕
+信息=訊息
+項目=專案
+幹嘛=幹嘛
+什嗎=什麼</textarea>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-brand-border">
+                <button onclick="closeDictionaryModal()" class="px-4 py-2 rounded-lg text-xs font-medium bg-brand-card text-gray-300 hover:bg-gray-700">取消</button>
+                <button onclick="saveDictionaryAndApply()" class="px-4 py-2 rounded-lg text-xs font-bold bg-brand-yellow text-black hover:bg-yellow-300">儲存並立即套用至字幕</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全域提示訊息 Toast (取代 alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // 初始化 Lucide 圖示
+        lucide.createIcons();
+
+        // ==================== 狀態管理 ====================
+        let subtitles = []; // 格式: [{ id, start, end, text }]
+        let currentMediaFile = null;
+        let activeSubtitleId = null;
+        
+        // 示範模式計時器變數
+        let isDemoMode = false;
+        let isDemoPlaying = false;
+        let demoCurrentTime = 0;
+        let demoInterval = null;
+        const DEMO_DURATION = 24.0;
+
+        // DOM 元素參照
+        const videoPlayer = document.getElementById('videoPlayer');
+        const demoCanvas = document.getElementById('demoCanvas');
+        const uploadPrompt = document.getElementById('uploadPrompt');
+        const overlayText = document.getElementById('subtitleOverlayText');
+        const subtitleListContainer = document.getElementById('subtitleListContainer');
+        const emptySubtitlesState = document.getElementById('emptySubtitlesState');
+        const subtitleCountEl = document.getElementById('subtitleCount');
+
+        // ==================== 提示訊息系統 (Toast) ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-red-950/95 border-red-500/50 text-red-200',
+                info: 'bg-brand-card/95 border-brand-yellow/50 text-white'
+            };
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `${colors[type] || colors.info} border backdrop-blur-md px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0 text-brand-yellow"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ==================== 時間格式轉換工具 ====================
+        function secondsToSRT(sec) {
+            if (isNaN(sec) || sec < 0) sec = 0;
+            const hours = Math.floor(sec / 3600);
+            const minutes = Math.floor((sec % 3600) / 60);
+            const seconds = Math.floor(sec % 60);
+            const millis = Math.round((sec - Math.floor(sec)) * 1000);
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(millis).padStart(3, '0')}`;
+        }
+
+        function secondsToShort(sec) {
+            if (isNaN(sec) || sec < 0) sec = 0;
+            const minutes = Math.floor(sec / 60);
+            const seconds = (sec % 60).toFixed(1);
+            return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(4, '0')}`;
+        }
+
+        function parseTimeInput(str) {
+            // 支援 "MM:SS.s" 或純秒數
+            str = str.trim();
+            if (str.includes(':')) {
+                const parts = str.split(':');
+                if (parts.length === 2) {
+                    return parseFloat(parts[0]) * 60 + parseFloat(parts[1]);
+                } else if (parts.length === 3) {
+                    return parseFloat(parts[0]) * 3600 + parseFloat(parts[1]) * 60 + parseFloat(parts[2].replace(',', '.'));
+                }
+            }
+            const val = parseFloat(str);
+            return isNaN(val) ? 0 : val;
+        }
+
+        // ==================== 檔案拖曳與載入 ====================
+        const dropzone = document.getElementById('videoDropzone');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        dropzone.addEventListener('dragover', () => dropzone.classList.add('border-brand-yellow', 'bg-brand-card/50'));
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-brand-yellow', 'bg-brand-card/50'));
+        dropzone.addEventListener('drop', (e) => {
+            dropzone.classList.remove('border-brand-yellow', 'bg-brand-card/50');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) processSelectedFile(files[0]);
+        });
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) processSelectedFile(file);
+        }
+
+        function processSelectedFile(file) {
+            stopDemoPlayback();
+            isDemoMode = false;
+            currentMediaFile = file;
+
+            const fileURL = URL.createObjectURL(file);
+            uploadPrompt.classList.add('hidden');
+            demoCanvas.classList.add('hidden');
+            document.getElementById('demoPlayBtn').classList.add('hidden');
+
+            videoPlayer.src = fileURL;
+            videoPlayer.classList.remove('hidden');
+
+            const badge = document.getElementById('fileStatusBadge');
+            badge.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`;
+            badge.className = 'text-[11px] bg-brand-yellow/20 text-brand-yellow px-2.5 py-0.5 rounded-full font-medium truncate max-w-[180px]';
+
+            document.getElementById('startTranscribeBtn').disabled = false;
+            showToast(`已載入檔案：${file.name}`, 'success');
+        }
+
+        // ==================== 影片播放與即時字幕同步 ====================
+        videoPlayer.addEventListener('timeupdate', () => {
+            if (!isDemoMode) {
+                syncSubtitleOverlay(videoPlayer.currentTime);
+            }
+        });
+
+        function syncSubtitleOverlay(currentTime) {
+            const currentSub = subtitles.find(s => currentTime >= s.start && currentTime <= s.end);
+            
+            if (currentSub) {
+                overlayText.textContent = currentSub.text;
+                overlayText.classList.remove('hidden');
+                
+                if (activeSubtitleId !== currentSub.id) {
+                    activeSubtitleId = currentSub.id;
+                    highlightActiveRow(currentSub.id);
+                }
+            } else {
+                overlayText.classList.add('hidden');
+                if (activeSubtitleId !== null) {
+                    activeSubtitleId = null;
+                    highlightActiveRow(null);
+                }
+            }
+        }
+
+        function highlightActiveRow(id) {
+            document.querySelectorAll('.sub-row').forEach(el => {
+                if (el.dataset.id === String(id)) {
+                    el.classList.add('border-brand-yellow', 'bg-brand-card');
+                    el.classList.remove('border-brand-border', 'bg-brand-panel');
+                } else {
+                    el.classList.remove('border-brand-yellow', 'bg-brand-card');
+                    el.classList.add('border-brand-border', 'bg-brand-panel');
+                }
+            });
+        }
+
+        function seekToTime(seconds) {
+            if (isDemoMode) {
+                demoCurrentTime = seconds;
+                document.getElementById('demoTimeDisplay').textContent = secondsToShort(demoCurrentTime);
+                syncSubtitleOverlay(demoCurrentTime);
+            } else if (videoPlayer.src) {
+                videoPlayer.currentTime = seconds;
+                videoPlayer.play().catch(() => {});
+            }
+        }
+
+        function updateOverlayStyle() {
+            const style = document.getElementById('overlayStyleSelect').value;
+            overlayText.className = 'px-3.5 py-1 rounded-lg text-center text-base sm:text-lg md:text-xl font-bold tracking-wide transition-all max-w-[92%]';
+            
+            if (style === 'shadow') {
+                overlayText.classList.add('text-white', 'subtitle-shadow');
+            } else if (style === 'box') {
+                overlayText.classList.add('text-white', 'bg-black/80', 'backdrop-blur-sm');
+            } else if (style === 'yellow') {
+                overlayText.classList.add('text-brand-yellow', 'subtitle-shadow');
+            }
+            if (!overlayText.textContent) overlayText.classList.add('hidden');
+        }
+
+        // ==================== Gemini API 語音辨識串接 ====================
+        async function startAITranscription() {
+            if (!currentMediaFile) {
+                showToast('請先選擇影片或音訊檔案', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('startTranscribeBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const statusText = document.getElementById('progressStatusText');
+            const percentText = document.getElementById('progressPercentText');
+
+            btn.disabled = true;
+            progressContainer.classList.remove('hidden');
+            
+            const updateProgress = (pct, msg) => {
+                progressBar.style.width = `${pct}%`;
+                percentText.textContent = `${pct}%`;
+                statusText.textContent = msg;
+            };
+
+            try {
+                updateProgress(15, '正在從影片抽取音軌並壓縮為 16kHz 語音...');
+                // 將大型影片在瀏覽器內抽取為輕量單聲道 16kHz WAV，避免超過 API Payload 上限
+                const { base64Data, mimeType, sizeMB } = await extractCompressedAudioBase64(currentMediaFile);
+                
+                if (sizeMB > 18) {
+                    throw new Error(`抽取後的音訊仍達 ${sizeMB.toFixed(1)}MB（影片過長），建議分段剪輯後再上傳辨識。`);
+                }
+
+                const contextHint = document.getElementById('contextPromptInput').value;
+
+                updateProgress(45, `音軌壓縮完成 (${sizeMB.toFixed(1)} MB)，正在呼叫 Gemini AI 聽寫...`);
+
+                const apiKey = ""; // 執行環境自動注入
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const systemPrompt = `你是一個專業的台灣 YouTube 影片字幕聽寫師（類似壹加壹 What'sub 工具）。
+請仔細聆聽音訊內容，並精準產出「台灣繁體中文」的時間軸字幕。
+規則：
+1. 必須使用台灣正體中文與台灣慣用詞彙（例如：影片、軟體、品質、網路、螢幕），絕對不可出現簡體字。
+2. 模仿台灣 YouTuber 字幕習慣：句尾不要加句號或逗號，句中語氣停頓請用半形空格代替逗號。
+3. 每句字幕長度控制在 8 到 18 個中文字之間，符合自然說話斷句。
+4. 時間戳記（start 和 end，單位為秒，精確到小數點後一位）必須與語音發聲時間精準對齊。`;
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: `影片背景提示：${contextHint}\n請將這段音訊轉錄為台灣繁體中文時間軸字幕 JSON 陣列。` },
+                            {
+                                inlineData: {
+                                    mimeType: mimeType,
+                                    data: base64Data
+                                }
+                            }
+                        ]
+                    }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    start: { type: "NUMBER", description: "開始時間(秒)" },
+                                    end: { type: "NUMBER", description: "結束時間(秒)" },
+                                    text: { type: "STRING", description: "台灣繁體中文字幕內容" }
+                                },
+                                required: ["start", "end", "text"]
+                            }
+                        }
+                    }
+                };
+
+                // 指數退避重試機制
+                let response = null;
+                let delay = 1000;
+                for (let attempt = 0; attempt < 4; attempt++) {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) break;
+                    if (attempt < 3) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                    }
+                }
+
+                if (!response) {
+                    throw new Error('網路連線異常，無法連接至 AI 伺服器');
+                }
+
+                // 先以純文字讀取回應，防止回傳 HTML 錯誤頁面時直接 JSON.parse 崩潰
+                const responseText = await response.text();
+                if (!response.ok) {
+                    if (responseText.trim().startsWith('<')) {
+                        throw new Error(`檔案傳輸體積過大或閘道逾時 (HTTP ${response.status})，請嘗試較短的片段`);
+                    }
+                    let errMsg = `API 錯誤 (${response.status})`;
+                    try {
+                        const errObj = JSON.parse(responseText);
+                        errMsg = errObj.error?.message || errMsg;
+                    } catch (_) {}
+                    throw new Error(errMsg);
+                }
+
+                updateProgress(85, '正在解析時間軸並套用台灣字幕格式化...');
+                const result = JSON.parse(responseText);
+                const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!rawJson) {
+                    throw new Error('AI 未回傳有效的字幕資料');
+                }
+
+                const parsed = JSON.parse(rawJson);
+                subtitles = parsed.map((item, idx) => ({
+                    id: Date.now() + idx,
+                    start: Number(item.start) || 0,
+                    end: Number(item.end) || (Number(item.start) + 2),
+                    text: cleanTaiwanText(item.text || '')
+                }));
+
+                renderSubtitleList();
+                updateProgress(100, '完成！已產出台灣繁體中文字幕');
+                showToast(`AI 辨識完成！共生成 ${subtitles.length} 句繁體字幕`, 'success');
+
+            } catch (err) {
+                console.error(err);
+                showToast(`辨識發生錯誤：${err.message}`, 'error');
+                updateProgress(0, '辨識失敗');
+            } finally {
+                btn.disabled = false;
+                setTimeout(() => {
+                    progressContainer.classList.add('hidden');
+                }, 3000);
+            }
+        }
+
+        // 在瀏覽器端抽取影片音軌並重採樣為 16kHz 單聲道 WAV (大幅縮小體積)
+        async function extractCompressedAudioBase64(file) {
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+                // 語音辨識僅需 16000Hz 單聲道，1 分鐘僅約 1.9MB
+                const targetSampleRate = 16000;
+                const frameCount = Math.ceil(decodedBuffer.duration * targetSampleRate);
+                const offlineCtx = new OfflineAudioContext(1, frameCount, targetSampleRate);
+
+                const source = offlineCtx.createBufferSource();
+                source.buffer = decodedBuffer;
+                source.connect(offlineCtx.destination);
+                source.start(0);
+
+                const renderedBuffer = await offlineCtx.startRendering();
+                const wavArrayBuffer = audioBufferToWav(renderedBuffer);
+                const base64Data = arrayBufferToBase64(wavArrayBuffer);
+                const sizeMB = wavArrayBuffer.byteLength / (1024 * 1024);
+
+                await audioCtx.close();
+                return { base64Data, mimeType: 'audio/wav', sizeMB };
+            } catch (e) {
+                // 若瀏覽器不支援解碼該特殊編碼容器，退回原始檔案讀取
+                console.warn('音軌抽取失敗，改用原始檔案傳輸:', e);
+                const base64Data = await fileToBase64(file);
+                return {
+                    base64Data,
+                    mimeType: file.type || 'audio/mp3',
+                    sizeMB: file.size / (1024 * 1024)
+                };
+            }
+        }
+
+        function audioBufferToWav(buffer) {
+            const numChannels = 1;
+            const sampleRate = buffer.sampleRate;
+            const samples = buffer.getChannelData(0);
+            const dataLength = samples.length * 2;
+            const arrayBuffer = new ArrayBuffer(44 + dataLength);
+            const view = new DataView(arrayBuffer);
+
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + dataLength, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // PCM
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * numChannels * 2, true);
+            view.setUint16(32, numChannels * 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, dataLength, true);
+
+            let offset = 44;
+            for (let i = 0; i < samples.length; i++, offset += 2) {
+                const s = Math.max(-1, Math.min(1, samples[i]));
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+            return arrayBuffer;
+        }
+
+        function arrayBufferToBase64(buffer) {
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            const chunkSize = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+            }
+            return btoa(binary);
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const dataUrl = reader.result;
+                    const base64 = dataUrl.split(',')[1];
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // ==================== What'sub 核心功能：台灣化與智慧斷句 ====================
+        function getCustomDictionary() {
+            const raw = document.getElementById('customDictTextarea').value;
+            const dict = {};
+            raw.split('\n').forEach(line => {
+                const parts = line.split('=');
+                if (parts.length === 2 && parts[0].trim()) {
+                    dict[parts[0].trim()] = parts[1].trim();
+                }
+            });
+            return dict;
+        }
+
+        function cleanTaiwanText(text) {
+            let result = text;
+            // 1. 套用專屬詞庫與常見台灣用語替換
+            const dict = getCustomDictionary();
+            for (const [wrong, right] of Object.entries(dict)) {
+                result = result.split(wrong).join(right);
+            }
+            // 2. 句中逗號、頓號轉為半形空格
+            result = result.replace(/[，、；：]/g, ' ');
+            // 3. 移除句尾的句號、逗號 (保留問號與驚嘆號增加綜藝感，或可依需求移除)
+            result = result.replace(/[。，,]+$/g, '');
+            // 4. 合併連續多餘空格
+            result = result.replace(/\s+/g, ' ').trim();
+            return result;
+        }
+
+        function applyTaiwanFormatting() {
+            if (subtitles.length === 0) {
+                showToast('目前沒有可處理的字幕', 'error');
+                return;
+            }
+            subtitles = subtitles.map(sub => ({
+                ...sub,
+                text: cleanTaiwanText(sub.text)
+            }));
+            renderSubtitleList();
+            showToast('已完成台灣習慣排版（去標點、空格分隔、詞庫替換）', 'success');
+        }
+
+        function smartSplitSubtitles() {
+            if (subtitles.length === 0) {
+                showToast('目前沒有可切分的字幕', 'error');
+                return;
+            }
+            const maxChars = parseInt(document.getElementById('maxCharsInput').value, 10) || 16;
+            const newSubtitles = [];
+            let splitCount = 0;
+
+            subtitles.forEach(sub => {
+                const text = sub.text.trim();
+                if (text.length <= maxChars) {
+                    newSubtitles.push(sub);
+                    return;
+                }
+
+                splitCount++;
+                // 優先依照空格切分，若無空格則按字數平均切分
+                const words = text.split(' ');
+                let chunks = [];
+                let currentChunk = '';
+
+                if (words.length > 1) {
+                    words.forEach(word => {
+                        if ((currentChunk + ' ' + word).trim().length <= maxChars) {
+                            currentChunk = (currentChunk + ' ' + word).trim();
+                        } else {
+                            if (currentChunk) chunks.push(currentChunk);
+                            currentChunk = word;
+                        }
+                    });
+                    if (currentChunk) chunks.push(currentChunk);
+                } else {
+                    for (let i = 0; i < text.length; i += maxChars) {
+                        chunks.push(text.slice(i, i + maxChars));
+                    }
+                }
+
+                // 依各段字數比例分配時間軸
+                const totalDuration = sub.end - sub.start;
+                const totalLength = chunks.reduce((acc, c) => acc + c.length, 0);
+                let currentStart = sub.start;
+
+                chunks.forEach((chunk, idx) => {
+                    const ratio = chunk.length / totalLength;
+                    const chunkDuration = totalDuration * ratio;
+                    const chunkEnd = (idx === chunks.length - 1) ? sub.end : Number((currentStart + chunkDuration).toFixed(2));
+                    
+                    newSubtitles.push({
+                        id: Date.now() + Math.random(),
+                        start: Number(currentStart.toFixed(2)),
+                        end: chunkEnd,
+                        text: chunk
+                    });
+                    currentStart = chunkEnd;
+                });
+            });
+
+            subtitles = newSubtitles;
+            renderSubtitleList();
+            showToast(splitCount > 0 ? `已將 ${splitCount} 句過長字幕自動切分為短句` : '所有字幕皆已在字數上限內', 'success');
+        }
+
+        // ==================== 字幕列表渲染與互動編輯 ====================
+        function renderSubtitleList() {
+            subtitleCountEl.textContent = subtitles.length;
+            
+            if (subtitles.length === 0) {
+                emptySubtitlesState.classList.remove('hidden');
+                subtitleListContainer.innerHTML = '';
+                subtitleListContainer.appendChild(emptySubtitlesState);
+                overlayText.classList.add('hidden');
+                return;
+            }
+
+            emptySubtitlesState.classList.add('hidden');
+            subtitleListContainer.innerHTML = '';
+
+            subtitles.forEach((sub, index) => {
+                const row = document.createElement('div');
+                row.dataset.id = sub.id;
+                row.className = 'sub-row bg-brand-panel border border-brand-border hover:border-gray-600 rounded-xl p-3 transition flex flex-col sm:flex-row sm:items-center gap-2.5';
+
+                row.innerHTML = `
+                    <!-- 序號與時間軸控制 -->
+                    <div class="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+                        <span class="font-mono text-xs text-gray-500 w-6 text-right select-none">#${index + 1}</span>
+                        
+                        <div class="flex items-center gap-1 bg-brand-dark border border-brand-border rounded-lg px-2 py-1">
+                            <button onclick="seekToTime(${sub.start})" class="text-brand-yellow hover:text-yellow-300 mr-1" title="跳轉至此時間播放">
+                                <i data-lucide="play" class="w-3 h-3 fill-current"></i>
+                            </button>
+                            <input type="text" value="${secondsToShort(sub.start)}" 
+                                onchange="updateSubTime(${sub.id}, 'start', this.value)"
+                                class="w-14 bg-transparent font-mono text-xs text-gray-300 focus:text-brand-yellow focus:outline-none text-center">
+                            <span class="text-gray-600 text-xs">→</span>
+                            <input type="text" value="${secondsToShort(sub.end)}" 
+                                onchange="updateSubTime(${sub.id}, 'end', this.value)"
+                                class="w-14 bg-transparent font-mono text-xs text-gray-300 focus:text-brand-yellow focus:outline-none text-center">
+                        </div>
+                    </div>
+
+                    <!-- 字幕文字輸入框 -->
+                    <div class="flex-1 flex items-center gap-2">
+                        <input type="text" value="${escapeHtml(sub.text)}" 
+                            oninput="updateSubText(${sub.id}, this.value)"
+                            onkeydown="handleSubKeydown(event, ${sub.id})"
+                            placeholder="輸入字幕內容..."
+                            class="w-full bg-brand-dark/70 focus:bg-brand-dark border border-transparent focus:border-brand-yellow rounded-lg px-3 py-1.5 text-sm text-white font-medium focus:outline-none transition">
+                    </div>
+
+                    <!-- 單列快捷操作按鈕 -->
+                    <div class="flex items-center justify-end gap-1 shrink-0">
+                        <span class="text-[10px] font-mono text-gray-500 mr-1">${sub.text.length}字</span>
+                        ${index < subtitles.length - 1 ? `
+                        <button onclick="mergeWithNext(${index})" class="p-1.5 text-gray-400 hover:text-brand-yellow hover:bg-brand-card rounded-lg transition" title="與下一句合併">
+                            <i data-lucide="merge" class="w-3.5 h-3.5"></i>
+                        </button>` : ''}
+                        <button onclick="deleteSubtitle(${sub.id})" class="p-1.5 text-gray-400 hover:text-red-400 hover:bg-brand-card rounded-lg transition" title="刪除此句">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+                subtitleListContainer.appendChild(row);
+            });
+
+            lucide.createIcons({ root: subtitleListContainer });
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function updateSubText(id, newText) {
+            const sub = subtitles.find(s => s.id === id);
+            if (sub) {
+                sub.text = newText;
+                // 即時更新字數顯示與畫面預覽
+                const row = document.querySelector(`.sub-row[data-id="${id}"]`);
+                if (row) {
+                    const countSpan = row.querySelector('span.text-gray-500.mr-1');
+                    if (countSpan) countSpan.textContent = `${newText.length}字`;
+                }
+                if (activeSubtitleId === id) {
+                    overlayText.textContent = newText;
+                }
+            }
+        }
+
+        function updateSubTime(id, field, rawVal) {
+            const sub = subtitles.find(s => s.id === id);
+            if (sub) {
+                const sec = parseTimeInput(rawVal);
+                sub[field] = Number(sec.toFixed(2));
+                renderSubtitleList();
+            }
+        }
+
+        function handleSubKeydown(event, id) {
+            // 按 Enter 鍵在游標位置將字幕分割成兩句
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const input = event.target;
+                const cursorPos = input.selectionStart;
+                const index = subtitles.findIndex(s => s.id === id);
+                if (index === -1) return;
+
+                const sub = subtitles[index];
+                const firstPart = sub.text.slice(0, cursorPos).trim();
+                const secondPart = sub.text.slice(cursorPos).trim();
+
+                if (!firstPart || !secondPart) {
+                    showToast('請將游標放在文字中間再按 Enter 分割', 'info');
+                    return;
+                }
+
+                const ratio = firstPart.length / (firstPart.length + secondPart.length);
+                const midTime = Number((sub.start + (sub.end - sub.start) * ratio).toFixed(2));
+
+                const newSub = {
+                    id: Date.now(),
+                    start: midTime,
+                    end: sub.end,
+                    text: secondPart
+                };
+
+                sub.text = firstPart;
+                sub.end = midTime;
+
+                subtitles.splice(index + 1, 0, newSub);
+                renderSubtitleList();
+                showToast('已分割為兩句字幕', 'success');
+            }
+        }
+
+        function mergeWithNext(index) {
+            if (index >= subtitles.length - 1) return;
+            const current = subtitles[index];
+            const next = subtitles[index + 1];
+
+            current.text = `${current.text} ${next.text}`.trim();
+            current.end = next.end;
+            subtitles.splice(index + 1, 1);
+            renderSubtitleList();
+            showToast('已合併相鄰字幕', 'success');
+        }
+
+        function deleteSubtitle(id) {
+            subtitles = subtitles.filter(s => s.id !== id);
+            renderSubtitleList();
+        }
+
+        function addNewSubtitleAtEnd() {
+            const lastEnd = subtitles.length > 0 ? subtitles[subtitles.length - 1].end : 0;
+            subtitles.push({
+                id: Date.now(),
+                start: Number((lastEnd + 0.2).toFixed(2)),
+                end: Number((lastEnd + 2.5).toFixed(2)),
+                text: '新字幕內容'
+            });
+            renderSubtitleList();
+            subtitleListContainer.scrollTop = subtitleListContainer.scrollHeight;
+        }
+
+        function clearAllSubtitles() {
+            subtitles = [];
+            renderSubtitleList();
+            showToast('已清空所有字幕', 'info');
+        }
+
+        // ==================== 範例模式 (壹加壹 Vlog 模擬) ====================
+        function loadDemoProject() {
+            currentMediaFile = null;
+            isDemoMode = true;
+            demoCurrentTime = 0;
+
+            videoPlayer.classList.add('hidden');
+            videoPlayer.pause();
+            uploadPrompt.classList.add('hidden');
+            demoCanvas.classList.remove('hidden');
+            document.getElementById('demoPlayBtn').classList.remove('hidden');
+
+            const badge = document.getElementById('fileStatusBadge');
+            badge.textContent = '示範專案：台南美食Vlog.mp4';
+            badge.className = 'text-[11px] bg-blue-500/20 text-blue-300 px-2.5 py-0.5 rounded-full font-medium';
+
+            // 故意放入幾個待優化的中國用語與長句，方便測試一鍵台灣化功能
+            subtitles = [
+                { id: 101, start: 0.5, end: 3.2, text: '哈囉大家好 歡迎回到我們的頻道！' },
+                { id: 102, start: 3.4, end: 7.5, text: '今天我們來到台南永康，要來開箱這間超有名的牛肉湯。' },
+                { id: 103, start: 7.8, end: 12.6, text: '聽說他們家的湯頭水平非常高，而且每天早上都是限量供應的，晚來根本吃不到！' },
+                { id: 104, start: 13.0, end: 16.5, text: '一粒你覺得這碗湯喝起來怎麼樣？' },
+                { id: 105, start: 16.8, end: 20.5, text: '這個肉質真的超級軟嫩，完全沒有腥味 非常推薦！' },
+                { id: 106, start: 20.8, end: 23.8, text: '喜歡這個視頻的話 記得幫我們按讚訂閱喔。' }
+            ];
+
+            renderSubtitleList();
+            syncSubtitleOverlay(0.6);
+            showToast('已載入範例！試試看點擊左側「台灣習慣排版」或「智慧斷句拆分」', 'success');
+        }
+
+        function toggleDemoPlayback() {
+            if (isDemoPlaying) {
+                stopDemoPlayback();
+            } else {
+                isDemoPlaying = true;
+                document.getElementById('demoPlayBtnText').textContent = '暫停示範';
+                demoInterval = setInterval(() => {
+                    demoCurrentTime += 0.1;
+                    if (demoCurrentTime > DEMO_DURATION) {
+                        demoCurrentTime = 0;
+                    }
+                    document.getElementById('demoTimeDisplay').textContent = secondsToShort(demoCurrentTime);
+                    syncSubtitleOverlay(demoCurrentTime);
+                }, 100);
+            }
+        }
+
+        function stopDemoPlayback() {
+            isDemoPlaying = false;
+            clearInterval(demoInterval);
+            document.getElementById('demoPlayBtnText').textContent = '播放示範';
+        }
+
+        // ==================== Modal 與下拉選單控制 ====================
+        function openDictionaryModal() {
+            document.getElementById('dictionaryModal').classList.remove('hidden');
+        }
+        function closeDictionaryModal() {
+            document.getElementById('dictionaryModal').classList.add('hidden');
+        }
+        function saveDictionaryAndApply() {
+            closeDictionaryModal();
+            if (subtitles.length > 0) {
+                applyTaiwanFormatting();
+            } else {
+                showToast('專屬詞庫已儲存', 'success');
+            }
+        }
+
+        function toggleExportMenu() {
+            document.getElementById('exportMenu').classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            const container = document.getElementById('exportDropdownContainer');
+            if (container && !container.contains(e.target)) {
+                document.getElementById('exportMenu').classList.add('hidden');
+            }
+        });
+
+        // ==================== 多格式檔案匯出 (.srt / .fcpxml / .txt) ====================
+        function downloadBlob(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            document.getElementById('exportMenu').classList.add('hidden');
+        }
+
+        function exportSRT() {
+            if (subtitles.length === 0) {
+                showToast('沒有可匯出的字幕內容', 'error');
+                return;
+            }
+            const lines = subtitles.map((sub, idx) => {
+                return `${idx + 1}\n${secondsToSRT(sub.start)} --> ${secondsToSRT(sub.end)}\n${sub.text}\n`;
+            });
+            downloadBlob(lines.join('\n'), 'whatsub_tw_subtitles.srt', 'text/plain;charset=utf-8');
+            showToast('已匯出標準 .srt 字幕檔！', 'success');
+        }
+
+        function exportTXT() {
+            if (subtitles.length === 0) {
+                showToast('沒有可匯出的字幕內容', 'error');
+                return;
+            }
+            const content = subtitles.map(sub => sub.text).join('\n');
+            downloadBlob(content, 'whatsub_tw_transcript.txt', 'text/plain;charset=utf-8');
+            showToast('已匯出純文字逐字稿 .txt！', 'success');
+        }
+
+        function exportFCPXML() {
+            if (subtitles.length === 0) {
+                showToast('沒有可匯出的字幕內容', 'error');
+                return;
+            }
+            const totalDuration = Math.ceil(subtitles[subtitles.length - 1].end + 2);
+            
+            // 產生 Final Cut Pro X 1.9 相容 XML (預設套用思源黑體/微軟正黑體與底部安全區位置)
+            let titlesXml = '';
+            subtitles.forEach((sub, idx) => {
+                const offsetFrames = Math.round(sub.start * 30);
+                const durationFrames = Math.max(1, Math.round((sub.end - sub.start) * 30));
+                const safeText = escapeHtml(sub.text);
+                
+                titlesXml += `
+                        <title name="Subtitle ${idx + 1}" lane="1" offset="${offsetFrames}/30s" ref="r2" duration="${durationFrames}/30s" start="3600s">
+                            <param name="Position" key="9999/999166631/999166633/1/100/101" value="0 -410"/>
+                            <text>
+                                <text-style ref="ts_${idx}">${safeText}</text-style>
+                            </text>
+                            <text-style-def id="ts_${idx}">
+                                <text-style font="Noto Sans CJK TC" fontSize="58" fontFace="Bold" fontColor="1 1 1 1" strokeColor="0 0 0 1" strokeWidth="3" alignment="center"/>
+                            </text-style-def>
+                        </title>`;
+            });
+
+            const fcpxml = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.9">
+    <resources>
+        <format id="r1" name="FFVideoFormat1080p30" frameDuration="100/3000s" width="1920" height="1080" colorSpace="1-1-1 (Rec. 709)"/>
+        <effect id="r2" name="Basic Title" uid=".../Titles.localized/Bumper:Opener.localized/Basic Title.localized/Basic Title.moti"/>
+    </resources>
+    <library>
+        <event name="What'sub TW Export">
+            <project name="What'sub TW Subtitles">
+                <sequence format="r1" duration="${totalDuration * 30}/30s" tcStart="0s" tcFormat="NDF">
+                    <spine>
+                        <gap name="Gap" offset="0s" duration="${totalDuration * 30}/30s" start="3600s">${titlesXml}
+                        </gap>
+                    </spine>
+                </sequence>
+            </project>
+        </event>
+    </library>
+</fcpxml>`;
+
+            downloadBlob(fcpxml, 'whatsub_tw_fcpx.fcpxml', 'application/xml;charset=utf-8');
+            showToast('已匯出 Final Cut Pro (.fcpxml) 專案檔！', 'success');
+        }
+    </script>
+</body>
+</html>

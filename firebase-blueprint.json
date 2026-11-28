@@ -1,0 +1,98 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Per-user subtitle workstation preferences synced to their Google account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the user."
+        },
+        "contextPrompt": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Default AI transcription context prompt."
+        },
+        "hotwords": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Comma-separated custom hotwords for transcription."
+        },
+        "maxCharsPerLine": {
+          "type": "number",
+          "description": "Maximum characters per subtitle line (8-40)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "contextPrompt", "hotwords", "maxCharsPerLine", "createdAt", "updatedAt"]
+    },
+    "DictionaryRule": {
+      "title": "DictionaryRule",
+      "description": "A user-defined Taiwan vocabulary replacement rule.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the owner."
+        },
+        "find": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Source phrase to match."
+        },
+        "replace": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Replacement Taiwanese Traditional Chinese phrase."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this replacement rule is active."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional category note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "find", "replace", "enabled", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Stores per-user subtitle workstation preferences."
+    },
+    "/users/{userId}/dictionary/{entryId}": {
+      "schema": { "$ref": "#/entities/DictionaryRule" },
+      "description": "Stores user-owned custom vocabulary replacement rules."
+    }
+  }
+}
